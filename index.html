@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HomeValue AI</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>🏠 HomeValue AI</h2>
+        <p>AI-powered property valuation</p>
+
+        <div class="nav-item active">Dashboard</div>
+        
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <h1>Property Dashboard</h1>
+        <p class="subtext">Enter property size to estimate market value</p>
+
+        <div class="card">
+
+            <label>Square Footage</label>
+            <input id="sqft" type="number" placeholder="e.g. 1500">
+
+            <button onclick="predict()">Predict Value</button>
+
+            <div class="result-box">
+                <h2 id="result">$0</h2>
+                <div class="meter">
+                    <div id="bar"></div>
+                </div>
+                <p id="label">Waiting for input...</p>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+let session;
+
+async function loadModel() {
+    session = await ort.InferenceSession.create("model.onnx");
+}
+loadModel();
+
+async function predict() {
+
+    let sqft = parseFloat(document.getElementById("sqft").value);
+
+    if (!sqft) return;
+
+    const tensor = new ort.Tensor("float32", new Float32Array([sqft]), [1,1]);
+
+    const results = await session.run({ input: tensor });
+
+    const price = results.output.data[0];
+
+    // UI update
+    document.getElementById("result").innerText =
+        "$" + price.toFixed(0) + "K";
+
+    let percent = Math.min(price / 10, 100);
+
+    document.getElementById("bar").style.width = percent + "%";
+
+    document.getElementById("label").innerText =
+        price > 400 ? "Luxury Property" :
+        price > 250 ? "Mid-range Property" :
+        "Budget Property";
+}
+</script>
+
+</body>
+</html>
